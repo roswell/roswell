@@ -83,6 +83,13 @@
 (! "ros -v run -- --version")
 (! "ros config")
 (! "ros -e \"(defvar *a* 1)\" -e \"(setq *a* (* *a* 2))\" -e \"(print *a*)\"" "2")
+
+;; list form: no shell quoting in the way, the same on cmd.exe and sh.
+(is (string-trim '(#\Return #\Newline)
+                 (uiop:run-program '("ros" "-e" "(princ \"a\\\\b c\\\"d\\\\\")")
+                                   :output :string))
+    "a\\b c\"d\\"
+    "ros passes backslashes and quotes to the lisp unchanged")
 (! "ros list")
 (! "ros list installed")
 (! "ros list dump")

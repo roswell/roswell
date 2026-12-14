@@ -116,11 +116,45 @@ BOOL WINAPI ConsoleCtrlHandler(DWORD ctrlChar) {
   return FALSE;
 }
 
+static char* quote_arg(char* str) {
+  /* quote for the msvcrt argv parser: backslashes are literal unless
+     they precede a '"', so double only those and escape '"'. */
+  char* ret;
+  int i,j,k,bs;
+  for(i=0,j=2,bs=0;str[i]!='\0';++i,++j) {
+    if(str[i]=='\\')
+      ++bs;
+    else {
+      if(str[i]=='"')
+        j+=bs+1;
+      bs=0;
+    }
+  }
+  ret=alloc(1+j+bs);
+  ret[0]='"';
+  for(i=0,j=1,bs=0;str[i]!='\0';++i) {
+    if(str[i]=='\\')
+      ++bs;
+    else {
+      if(str[i]=='"')
+        for(k=0;k<bs+1;++k)
+          ret[j++]='\\';
+      bs=0;
+    }
+    ret[j++]=str[i];
+  }
+  for(k=0;k<bs;++k)
+    ret[j++]='\\';
+  ret[j++]='"';
+  ret[j]='\0';
+  return ret;
+}
+
 void exec_arg(char** arg) {
   int i;
   char* cmd=q(arg[0]);
   for(i=1;arg[i]!=NULL;++i) {
-    cmd=s_cat(cmd,q(" "),q("\""),escape_string(arg[i]),q("\""),NULL);
+    cmd=s_cat(cmd,q(" "),quote_arg(arg[i]),NULL);
   }
   SetConsoleCtrlHandler(ConsoleCtrlHandler, TRUE);
   exit(System(cmd));
