@@ -134,13 +134,38 @@ ros -L miser miser.level=1 dump output compact
 | 3 | Also removes unused symbols, packages, classes and methods |
 | 4 | Same as level 3 in Miser 0.0.1 |
 
-Use level 0 or 1 for programs that call `eval` or compile code at runtime.
+Override the level's defaults independently with `miser.keep-compiler` and
+`miser.keep-debugger`. Each accepts `t` to keep the component or `nil` to
+remove it. You can also use `true`/`false` or `1`/`0`.
+
+```sh
+# Remove only the compiler. The program can still enter the debugger.
+ros -L miser build ./foo.ros miser.keep-compiler=nil
+# Keep eval and runtime compilation, remove the interactive debugger.
+ros -L miser build ./foo.ros miser.keep-debugger=nil
+# Retain the compiler even at level 3.
+ros -L miser miser.level=3 miser.keep-compiler=t dump executable ./foo.ros -o ./small-foo
+```
+
+Keeping the debugger makes it available to the program. The program can
+enable it with `(miser-ext:enable-debugger)`. Without the interactive debugger,
+Miser reports unhandled errors with a backtrace and exits.
+
 At levels 3 and 4, test code that looks up functions by name. Roswell keeps
 the entry point and startup commands, but Miser may remove other dynamically
 referenced functions.
 
-For `dump output`, Roswell keeps the compiler, `MISER-EXE`, packages and
-methods so that `ros -m` can evaluate new forms and save the world again.
+For `dump output`, Roswell keeps the compiler by default at every level
+because `ros -m` uses `eval` at startup. The debugger follows the level
+unless overridden. Roswell also keeps `MISER-EXE`, packages and methods.
+If you explicitly remove the compiler, pass the world and a compiled tape
+to the same version of Miser using `run --`:
+
+```sh
+ros -L miser -e '(compile-file "app.lisp" :output-file "app.tape")' -q
+ros -L miser miser.keep-compiler=nil dump output -o app.mir
+ros -L miser run -- app.mir app.tape
+```
 
 The list of supported implementations continues to grow!
 

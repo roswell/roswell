@@ -8,6 +8,19 @@
     (or (position value '("0" "1" "2" "3" "4") :test #'equal)
         (error "miser.level must be an integer from 0 to 4, got ~S." value))))
 
+(defun keep-option (key default)
+  (let ((value (ros:opt key)))
+    (cond ((null value) default)
+          ((member value '("t" "true" "1") :test #'string-equal) t)
+          ((member value '("nil" "false" "0") :test #'string-equal) nil)
+          (t (error "~A must be t or nil, got ~S." key value)))))
+
+(defun save-options (type)
+  (let ((level (dump-level)))
+    (list :level level
+          :keep-compiler (keep-option "miser.keep-compiler" (or (eq type :output) (< level 2)))
+          :keep-debugger (keep-option "miser.keep-debugger" (< level 2)))))
+
 (defun reset-dump-state ()
   ;; Miser saves the global bindings of the script that invoked the dumper.
   (setf *package* (find-package :cl-user)
@@ -26,26 +39,30 @@
           when (member command '(:entry :restart))
             collect (read-from-string argument))))
 
-(defun dump-executable (level cmds out script)
+(defun dump-executable (options cmds out script)
   (declare (ignore script))
   (preprocess-before-dump)
-  (miser-exe:save-executable
-   out :level level :keep-symbols (when (>= level 3) (startup-symbols cmds))
+  (apply #'miser-exe:save-executable
+   out :keep-symbols (when (>= (getf options :level) 3) (startup-symbols cmds))
    :toplevel (lambda ()
                (reset-dump-state)
                (setf *load-pathname* (miser-sys:executable-pathname)
                      *load-truename* *load-pathname*
                      roswell:*argv* (miser-sys:program-arguments))
-               (roswell:run cmds))))
+               (roswell:run cmds))
+   options))
 
 (defun miser (type &rest args)
   (case type
     (:query (first args))
-    (:executable (apply #'dump-executable (dump-level) args))
+    (:executable (apply #'dump-executable (save-options type) args))
     (:output
-     (preprocess-before-dump)
-     (pushnew #'reset-dump-state miser-sys:*init-hooks*)
-     ;; Resuming a world evaluates ROS:RUN and can reference any saved definition.
-     (miser-exe:save-the-world (first args) :level (dump-level) :exit t
-                               :keep-compiler t :keep-exe t :keep-packages t
-                               :keep-all-methods t))))
+     (let ((options (save-options type)))
+       (unless (getf options :keep-compiler)
+         (format *error-output* "A world without a compiler cannot run with ros -m. ~
+                                 Use ros -L miser run -- ~S FILE.tape with a compiled tape.~%"
+                 (namestring (miser-exe:world-pathname (first args)))))
+       (preprocess-before-dump)
+       (pushnew #'reset-dump-state miser-sys:*init-hooks*)
+       (apply #'miser-exe:save-the-world (first args) :exit t
+              :keep-exe t :keep-packages t :keep-all-methods t options)))))
