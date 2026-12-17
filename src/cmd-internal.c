@@ -117,6 +117,8 @@ DEF_SUBCMD(cmd_internal_version) {
 }
 
 char* core_extention(char *impl) {
+  if(strcmp(impl,"miser")==0 || strncmp(impl,"miser/",6)==0)
+    return q("mir");
   if(strncmp("ccl",impl,3)==0) {
     char* binname=get_opt("ccl.bit",0);
     binname = ccl_binname(binname?binname:"");

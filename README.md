@@ -107,6 +107,15 @@ installation. The standard client can load an existing setup, but some
 operations, such as downloading a distribution, require a networking backend
 that supports Miser.
 
+Build a standalone executable from a Roswell script with
+`ros -L miser build ./foo.ros`, then run `./foo` (`foo.exe` on Windows).
+To save a reusable Miser world and resume it by name:
+
+```sh
+ros -L miser -e '(defparameter *answer* 42)' dump output demo
+ros -L miser -m demo -e '(print *answer*)' -q
+```
+
 The list of supported implementations continues to grow!
 
 By default roswell downloads the default stable lisp implementation (sbcl-bin). To use system implementation from the start run `ros lisp=sbcl-bin/system setup` before anything else.
