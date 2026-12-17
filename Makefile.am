@@ -82,7 +82,7 @@ LISPS = helper.el \
 	install-sbcl-bin.lisp install-sbcl.lisp install-sbcl-source.lisp \
 	install-sbcl-head.lisp \
 	install-slime.lisp install-sly.lisp \
-	install-lispworks.lisp install-mkcl.lisp \
+	install-lispworks.lisp install-miser.lisp install-mkcl.lisp \
 	install-npt.lisp \
 	install+externals-clasp.lisp install+ffcall.lisp \
 	install+msys2.lisp install+sigsegv.lisp install-asdf.lisp \

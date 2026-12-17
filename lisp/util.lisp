@@ -33,6 +33,7 @@
   #+lispworks (hcl:setenv name name value)
   #+mkcl(mkcl:setenv name value)
   #+dotcl(dotcl:setenv name value)
+  #+miser(setf (miser-sys:getenv name) value)
   value)
 
 (defun unsetenv (name)
@@ -51,6 +52,7 @@
   #+lispworks(hcl:setenv name nil)
   #+mkcl(mkcl:setenv name nil)
   #+dotcl(dotcl:unsetenv name)
+  #+miser(setf (miser-sys:getenv name) nil)
   nil)
 
 (defun read-call (func &rest params)

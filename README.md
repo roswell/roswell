@@ -89,6 +89,24 @@ Use "ros help [topic]" for more information about the topic.
 
 To use an implementation that was not installed by roswell, use i.e. `ros use sbcl/system`.
 
+To install a prebuilt [Miser](https://github.com/coalton-lang/miser) release:
+
+```sh
+ros install miser
+ros list versions miser
+ros install miser/0.0.1
+ros -L miser run -- --version
+ros -L miser -e '(format t "~A~%" (asdf:asdf-version))' -q
+```
+
+Miser binaries are available for macOS ARM64 and for Linux and Windows on
+x86-64 and ARM64. Roswell uses the static release on Linux and the ASDF module
+shipped with Miser. Quicklisp loading is opt-in with `-Q` on Miser. Set
+`QUICKLISP_HOME` to a directory ending in a slash to select a Quicklisp
+installation. The standard client can load an existing setup, but some
+operations, such as downloading a distribution, require a networking backend
+that supports Miser.
+
 The list of supported implementations continues to grow!
 
 By default roswell downloads the default stable lisp implementation (sbcl-bin). To use system implementation from the start run `ros lisp=sbcl-bin/system setup` before anything else.
