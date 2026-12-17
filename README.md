@@ -116,6 +116,32 @@ ros -L miser -e '(defparameter *answer* 42)' dump output demo
 ros -L miser -m demo -e '(print *answer*)' -q
 ```
 
+Use `miser.level` to control how much Miser removes when saving a program
+or world. The default is `0`. These examples build a smaller executable
+and save a world without docstrings.
+
+```sh
+ros -L miser build ./foo.ros miser.level=3
+ros -L miser miser.level=3 dump executable ./foo.ros -o ./small-foo
+ros -L miser miser.level=1 dump output compact
+```
+
+| Level | What Miser removes from an executable |
+| --- | --- |
+| 0 | Unreachable objects only |
+| 1 | Also removes docstrings |
+| 2 | Also removes the compiler (including `eval`), interactive debugger, debug information and `MISER-EXE` |
+| 3 | Also removes unused symbols, packages, classes and methods |
+| 4 | Same as level 3 in Miser 0.0.1 |
+
+Use level 0 or 1 for programs that call `eval` or compile code at runtime.
+At levels 3 and 4, test code that looks up functions by name. Roswell keeps
+the entry point and startup commands, but Miser may remove other dynamically
+referenced functions.
+
+For `dump output`, Roswell keeps the compiler, `MISER-EXE`, packages and
+methods so that `ros -m` can evaluate new forms and save the world again.
+
 The list of supported implementations continues to grow!
 
 By default roswell downloads the default stable lisp implementation (sbcl-bin). To use system implementation from the start run `ros lisp=sbcl-bin/system setup` before anything else.

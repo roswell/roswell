@@ -31,6 +31,10 @@
     (let ((impl (or (ros:opt "*lisp")
                     (ros:opt "default.lisp"))))
       (roswell:roswell `(,@(when (roswell:verbose) '("-v"))
+                         ,@(when (and (ros:opt "miser.level")
+                                      (equal (first (roswell.util:parse-version-spec impl)) "miser"))
+                             (list (uiop:escape-shell-token
+                                    (format nil "miser.level=~A" (ros:opt "miser.level")))))
                          ,@impl-argv
                          ,@(cond ((find impl '("sbcl" "sbcl-bin" "sbcl32" "sbcl-head") :test 'equal)
                                   (append (if (ros:opt "dynamic-space-size")
