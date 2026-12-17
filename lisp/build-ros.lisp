@@ -19,7 +19,7 @@
         dump-argv)
     (dolist (l (rest argv))
       (if (find #\= l)
-          (push l impl-argv)
+          (push (uiop:escape-shell-token l) impl-argv)
           (push l dump-argv)))
     (setf impl-argv (nreverse impl-argv)
           dump-argv (nreverse dump-argv))
@@ -31,6 +31,12 @@
     (let ((impl (or (ros:opt "*lisp")
                     (ros:opt "default.lisp"))))
       (roswell:roswell `(,@(when (roswell:verbose) '("-v"))
+                         ,@(when (equal (first (roswell.util:parse-version-spec impl)) "miser")
+                             (loop for key in '("miser.platform" "miser.level"
+                                                "miser.keep-compiler" "miser.keep-debugger")
+                                   for value = (ros:opt key)
+                                   when value
+                                     collect (uiop:escape-shell-token (format nil "~A=~A" key value))))
                          ,@impl-argv
                          ,@(cond ((find impl '("sbcl" "sbcl-bin" "sbcl32" "sbcl-head") :test 'equal)
                                   (append (if (ros:opt "dynamic-space-size")

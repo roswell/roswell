@@ -227,6 +227,7 @@
 (system "install-clisp")
 (system "install-cmu-bin")
 (system "install-ecl")
+(system "install-miser" (:depends-on (:zip :yason)))
 (system "install-mkcl")
 (system "install-sbcl-bin")
 (system "install-sbcl-head")

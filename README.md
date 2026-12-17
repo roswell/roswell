@@ -89,6 +89,110 @@ Use "ros help [topic]" for more information about the topic.
 
 To use an implementation that was not installed by roswell, use i.e. `ros use sbcl/system`.
 
+To install a prebuilt [Miser](https://github.com/coalton-lang/miser) release:
+
+```sh
+ros install miser
+ros list versions miser
+ros install miser/0.0.1
+ros -L miser run -- --version
+ros -L miser -e '(format t "~A~%" (asdf:asdf-version))' -q
+```
+
+Miser binaries are available for macOS ARM64 and for Linux and Windows on
+x86-64 and ARM64. Roswell uses the static release on Linux and the ASDF module
+shipped with Miser. Quicklisp loading is opt-in with `-Q` on Miser. Set
+`QUICKLISP_HOME` to a directory ending in a slash to select a Quicklisp
+installation. The standard client can load an existing setup, but some
+operations, such as downloading a distribution, require a networking backend
+that supports Miser.
+
+Build a standalone executable from a Roswell script with
+`ros -L miser build ./foo.ros`, then run `./foo` (`foo.exe` on Windows).
+To save a reusable Miser world and resume it by name:
+
+```sh
+ros -L miser -e '(defparameter *answer* 42)' dump output demo
+ros -L miser -m demo -e '(print *answer*)' -q
+```
+
+Use `miser.level` to control how much Miser removes when saving a program
+or world. The default is `0`. These examples build a smaller executable
+and save a world without docstrings.
+
+```sh
+ros -L miser build ./foo.ros miser.level=3
+ros -L miser miser.level=3 dump executable ./foo.ros -o ./small-foo
+ros -L miser miser.level=1 dump output compact
+```
+
+| Level | What Miser removes from an executable |
+| --- | --- |
+| 0 | Unreachable objects only |
+| 1 | Also removes docstrings |
+| 2 | Also removes the compiler (including `eval`), interactive debugger, debug information and `MISER-EXE` |
+| 3 | Also removes unused symbols, packages, classes and methods |
+| 4 | Same as level 3 in Miser 0.0.1 |
+
+Override the level's defaults independently with `miser.keep-compiler` and
+`miser.keep-debugger`. Each accepts `t` to keep the component or `nil` to
+remove it. You can also use `true`/`false` or `1`/`0`.
+
+```sh
+# Remove only the compiler. The program can still enter the debugger.
+ros -L miser build ./foo.ros miser.keep-compiler=nil
+# Keep eval and runtime compilation, remove the interactive debugger.
+ros -L miser build ./foo.ros miser.keep-debugger=nil
+# Retain the compiler even at level 3.
+ros -L miser miser.level=3 miser.keep-compiler=t dump executable ./foo.ros -o ./small-foo
+```
+
+Keeping the debugger makes it available to the program. The program can
+enable it with `(miser-ext:enable-debugger)`. Without the interactive debugger,
+Miser reports unhandled errors with a backtrace and exits.
+
+At levels 3 and 4, test code that looks up functions by name. Roswell keeps
+the entry point and startup commands, but Miser may remove other dynamically
+referenced functions.
+
+For `dump output`, Roswell keeps the compiler by default at every level
+because `ros -m` uses `eval` at startup. The debugger follows the level
+unless overridden. Roswell also keeps `MISER-EXE`, packages and methods.
+If you explicitly remove the compiler, pass the world and a compiled tape
+to the same version of Miser using `run --`:
+
+```sh
+ros -L miser -e '(compile-file "app.lisp" :output-file "app.tape")' -q
+ros -L miser miser.keep-compiler=nil dump output -o app.mir
+ros -L miser run -- app.mir app.tape
+```
+
+#### Cross-compiling Miser executables
+
+Set `miser.platform` to build for another system. For example, on an ARM64
+Mac you can build a static Linux x86-64 executable with either command:
+
+```sh
+ros -L miser build ./foo.ros miser.platform=linux-x86_64-musl miser.level=3
+ros -L miser miser.platform=linux-x86_64-musl miser.level=3 dump executable ./foo.ros -o ./foo-linux
+```
+
+The first command writes `./foo` and can replace a previous native build.
+Use the second form to give each target a distinct filename.
+
+| Target | Values for `miser.platform` |
+| --- | --- |
+| Linux (glibc) | `linux-x86_64`, `linux-arm64` |
+| Linux (static) | `linux-x86_64-musl`, `linux-arm64-musl` |
+| macOS | `macos-arm64` |
+| Windows | `windows-x86_64`, `windows-arm64` |
+
+Roswell downloads the target release matching the running Miser version
+and caches the ZIP and extracted VM under `archives/` in the Roswell home.
+Miser bundles that VM with the Lisp bytecode. The script loads on the build
+machine, so reader conditionals such as `#+linux` use the host's features.
+Check platform-specific code and foreign libraries on the target system.
+
 The list of supported implementations continues to grow!
 
 By default roswell downloads the default stable lisp implementation (sbcl-bin). To use system implementation from the start run `ros lisp=sbcl-bin/system setup` before anything else.

@@ -29,6 +29,7 @@ struct run_impl_t impls_to_run[]={
   {"dotcl",&cmd_run_dotcl},
   {"dotcl-bin",&cmd_run_dotcl},
   {"clamiga",&cmd_run_clamiga},
+  {"miser",&cmd_run_miser},
 };
 
 struct proc_opt run;
@@ -174,8 +175,10 @@ void star_rc(void) {
   char* prg=get_opt("program",0);
   char* init=s_cat(configdir(),q("init.lisp"),NULL);
   char* etc=ROSRC;
+  char* impl=get_opt("impl",0);
+  int load_quicklisp=quicklisp>1 || (quicklisp && strncmp(impl,"miser/",6)!=0);
   prg=s_cat(q((asdf==2||(asdf==1&&get_opt("asdf.version",0)))?"(:eval\"(ros:asdf)\")":""),
-            q(quicklisp?"(:eval\"(ros:quicklisp)\")":""),
+            q(load_quicklisp?"(:eval\"(ros:quicklisp)\")":""),
             rc&&file_exist_p(etc)?cat("(:load\"",etc,"\")",NULL):q(""),
             rc&&file_exist_p(init)?cat("(:load\"",init,"\")",NULL):q(""),
             prg?prg:q(""),NULL);

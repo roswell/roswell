@@ -47,6 +47,7 @@ have the latest asdf, and this file has a workaround for this.
   #+ccl(ccl:getenv x)
   #+cl-amiga(ext:getenv x)
   #+dotcl(dotcl:getenv x)
+  #+miser(miser-sys:getenv x)
   #+clasp(ext:getenv x)
   #+clisp(ext:getenv x)
   #+cmucl
@@ -59,7 +60,7 @@ have the latest asdf, and this file has a workaround for this.
   #+sbcl(sb-posix:getenv x)
   #+allegro(sys:getenv x)
   #+lispworks(hcl:getenv x)
-  #-(or abcl ecl ccl clisp sbcl cmucl allegro clasp lispworks mkcl cl-amiga dotcl)
+  #-(or abcl ecl ccl clisp sbcl cmucl allegro clasp lispworks mkcl cl-amiga dotcl miser)
   (when (find :asdf *features*)
     (funcall (read-from-string "asdf::getenv") x)))
 
@@ -137,6 +138,7 @@ have the latest asdf, and this file has a workaround for this.
     #+ccl (ccl:quit ret)
     #+cl-amiga (cl-user::quit ret)
     #+dotcl (dotcl:quit ret)
+    #+miser (miser-sys:exit :code ret)
     #+mkcl (mkcl:quit :exit-code ret)
     #+cmucl (progn (finish-output) (finish-output *error-output*) (unix:unix-exit ret))
     #+lispworks (lw:quit :status ret)
@@ -271,6 +273,9 @@ As a hacky side effect, files with the same name as PROVIDE is not loaded.
 
 (defvar *downloaded-asdf-loaded* nil)
 (defun asdf (&key no-download)
+  #+miser (declare (ignore no-download))
+  #+miser (progn (require "asdf") t)
+  #-miser
   (setf *downloaded-asdf-loaded*
         (or *downloaded-asdf-loaded*
             #+dotcl t

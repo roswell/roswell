@@ -2,10 +2,11 @@
   :version "26.10.119"
   :author "SANO Masatoshi"
   :license "MIT"
-  :depends-on ("simple-date-time" "split-sequence" "plump" "zip")
+  :depends-on ("simple-date-time" "split-sequence" "plump" "zip" "yason")
   :components ((:module "lisp"
                 :components
                 ((:file "install-allegro" :depends-on ("util-install-quicklisp"))
+                 (:file "install-miser" :depends-on ("util-install-quicklisp"))
                  (:file "install-abcl-bin" :depends-on ("util-install-quicklisp"))
                  (:file "install-cmu-bin" :depends-on ("util-install-quicklisp"))
                  (:file "install-ccl-bin" :depends-on ("util-install-quicklisp"))
