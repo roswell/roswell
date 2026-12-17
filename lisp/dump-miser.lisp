@@ -1,4 +1,4 @@
-(roswell:include "util-dump")
+(roswell:include '("util-dump" "util-miser"))
 (defpackage :roswell.dump.miser
   (:use :cl :roswell.util.dump))
 (in-package :roswell.dump.miser)
@@ -15,11 +15,29 @@
           ((member value '("nil" "false" "0") :test #'string-equal) nil)
           (t (error "~A must be t or nil, got ~S." key value)))))
 
+(defun platform-vm (platform)
+  (let* ((version (lisp-implementation-version))
+         (vm (roswell.util.miser:target-vm platform version)))
+    (unless (probe-file vm)
+      (uiop:run-program
+       (list (ros:opt "argv0") "-L" "sbcl-bin" "+R" "-Q"
+             (format nil "miser.platform=~A" platform)
+             (format nil "miser.vm-version=~A" version)
+             "-e" "(sb-ext:disable-debugger)"
+             "-e" "(ros:include \"util-miser\")"
+             "-e" "(roswell.util.miser::fetch-vm)" "-q")
+       :output :interactive :error-output :interactive))
+    (or (probe-file vm) (error "Missing Miser VM at ~A." vm))))
+
 (defun save-options (type)
-  (let ((level (dump-level)))
-    (list :level level
-          :keep-compiler (keep-option "miser.keep-compiler" (or (eq type :output) (< level 2)))
-          :keep-debugger (keep-option "miser.keep-debugger" (< level 2)))))
+  (let ((level (dump-level))
+        (platform (ros:opt "miser.platform")))
+    (when (and platform (eq type :output))
+      (error "miser.platform applies only to executables. Use ros build or ros dump executable."))
+    (append (list :level level
+                  :keep-compiler (keep-option "miser.keep-compiler" (or (eq type :output) (< level 2)))
+                  :keep-debugger (keep-option "miser.keep-debugger" (< level 2)))
+            (when platform (list :platform (platform-vm platform))))))
 
 (defun reset-dump-state ()
   ;; Miser saves the global bindings of the script that invoked the dumper.

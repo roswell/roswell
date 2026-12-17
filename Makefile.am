@@ -65,7 +65,7 @@ LISPS = helper.el \
 	delete-default.lisp delete-dump.lisp delete-git.lisp delete-asdf.lisp \
 	delete-env.lisp \
 	\
-	util-dump.lisp \
+	util-dump.lisp util-miser.lisp \
 	dump-ccl.lisp dump-clasp.lisp dump-clisp.lisp \
 	dump-cmucl.lisp dump-ecl.lisp dump-miser.lisp dump-sbcl.lisp \
 	\

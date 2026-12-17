@@ -167,6 +167,32 @@ ros -L miser miser.keep-compiler=nil dump output -o app.mir
 ros -L miser run -- app.mir app.tape
 ```
 
+#### Cross-compiling Miser executables
+
+Set `miser.platform` to build for another system. For example, on an ARM64
+Mac you can build a static Linux x86-64 executable with either command:
+
+```sh
+ros -L miser build ./foo.ros miser.platform=linux-x86_64-musl miser.level=3
+ros -L miser miser.platform=linux-x86_64-musl miser.level=3 dump executable ./foo.ros -o ./foo-linux
+```
+
+The first command writes `./foo` and can replace a previous native build.
+Use the second form to give each target a distinct filename.
+
+| Target | Values for `miser.platform` |
+| --- | --- |
+| Linux (glibc) | `linux-x86_64`, `linux-arm64` |
+| Linux (static) | `linux-x86_64-musl`, `linux-arm64-musl` |
+| macOS | `macos-arm64` |
+| Windows | `windows-x86_64`, `windows-arm64` |
+
+Roswell downloads the target release matching the running Miser version
+and caches the ZIP and extracted VM under `archives/` in the Roswell home.
+Miser bundles that VM with the Lisp bytecode. The script loads on the build
+machine, so reader conditionals such as `#+linux` use the host's features.
+Check platform-specific code and foreign libraries on the target system.
+
 The list of supported implementations continues to grow!
 
 By default roswell downloads the default stable lisp implementation (sbcl-bin). To use system implementation from the start run `ros lisp=sbcl-bin/system setup` before anything else.
