@@ -78,10 +78,16 @@
                          (uiop:run-program
                           (format nil "hdiutil attach ~A | awk -F '\t' 'END{print $NF}'" (opt "download.archive"))
                           :output :string))))
-         (uiop:run-program (format nil "cp -r \"~A/AllegroCL64express.app/Contents/Resources/\" \"~A\""
-                                   mount-dir
-                                   (ensure-directories-exist (merge-pathnames (format nil "~A/" (opt "as")) impls))))
-         (uiop:run-program (format nil "hdiutil detach \"~A\"" mount-dir))))
+         (unwind-protect
+              (progn
+                ;; cp can't overwrite the read-only files of a previous install
+                (and (probe-file path)
+                     (uiop/filesystem:delete-directory-tree
+                      path :validate t))
+                (uiop:run-program (format nil "cp -r \"~A/AllegroCL64express.app/Contents/Resources/\" \"~A\""
+                                          mount-dir
+                                          (ensure-directories-exist path))))
+           (uiop:run-program (format nil "hdiutil detach \"~A\"" mount-dir)))))
       (t
        (expand (opt "download.archive") (ensure-directories-exist impls))
        (and (probe-file path)
