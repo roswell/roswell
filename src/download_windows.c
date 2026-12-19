@@ -69,7 +69,7 @@ int download_simple (char* uri,char* path,int opt) {
   DWORD dwBytesRead = 1;
   download_count=0;
   while (dwBytesRead) {
-    InternetReadFile(hRequest, pData, sizeof(pData), &dwBytesRead);
+    InternetReadFile(hRequest, pData, sizeof(pData) - 1, &dwBytesRead);
     pData[dwBytesRead] = 0;
     write_data(pData,dwBytesRead,1,bodyfile);
   }
