@@ -149,7 +149,11 @@ have the latest asdf, and this file has a workaround for this.
 
 (defun run-program (args &key output)
   (if (ignore-errors #1=(read-from-string "uiop/run-program:run-program"))
-      (funcall #1# (format nil "~{~A~^ ~}" args)
+      (funcall #1#
+               ;; The UIOP inside abcl.jar is compiled on unix and sends a
+               ;; string to /bin/sh on windows too. A list starts the program.
+               #+(and abcl windows) (mapcar #'princ-to-string args)
+               #-(and abcl windows) (format nil "~{~A~^ ~}" args)
                :output output
                #+(and sbcl win32) :force-shell #+(and sbcl win32) nil
                :error-output :interactive)
