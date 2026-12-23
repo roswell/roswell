@@ -156,7 +156,14 @@
     #+sbcl(sb-posix:chmod to #o700)
     #-unix
     (when (equalp (pathname-type from) "ros")
-      (uiop/stream:copy-file from (make-pathname :defaults to :type "ros")))))
+      (uiop/stream:copy-file from (make-pathname :defaults to :type "ros"))
+      ;; cmd.exe and PowerShell find a command by its extension: the copy
+      ;; without one runs only from a POSIX shell (MSYS2, Git Bash).
+      (with-open-file (o (make-pathname :defaults to :type "cmd")
+                         :direction :output
+                         :if-exists :supersede
+                         :if-does-not-exist :create)
+        (format o "@ros \"%~~dp0~A.ros\" %*~%" (pathname-name from))))))
 
 (defun install-system-script (system)
   (let ((step 0))
