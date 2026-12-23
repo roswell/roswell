@@ -203,7 +203,9 @@ To differentiate it from the system with the same name in quicklisp, the path sh
 
 (defun setup (argv)
   (unless (equal (getf argv :target) "sbcl-bin")
-    (setf (config "default.lisp") (getf argv :target)
-	  (config (format nil "~A.version" (getf argv :target))) (opt "as")))
+    ;; The version first: each of these runs ros, and a default lisp with
+    ;; no version recorded means the one on PATH ("system").
+    (setf (config (format nil "~A.version" (getf argv :target))) (opt "as")
+          (config "default.lisp") (getf argv :target)))
   (setf (config "setup.time") (format nil "~A" (get-universal-time)))
   (cons t argv))

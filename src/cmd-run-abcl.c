@@ -1,5 +1,30 @@
 #include "opt.h"
 
+#ifdef HAVE_WINDOWS_H
+/* %JAVA_HOME%\bin\java.exe when JAVA_HOME is set, else the first java on
+   PATH, else "". JAVA_HOME first: the java.exe Oracle's installer puts on
+   PATH (Common Files\Oracle\Java\javapath) starts the real one with the
+   arguments quoted again, wrongly for a backslash before a quote, and
+   every --eval form here has one. */
+static char* abcl_java(void) {
+  char* home=getenv("JAVA_HOME");
+  char* p;
+  int i;
+  if(home&&home[0]) {
+    p=cat(home,"\\bin\\java.exe",NULL);
+    if(file_exist_p(p))
+      return p;
+    s(p);
+  }
+  p=system_("cmd /c where java");
+  if(!p)
+    return q("");
+  for(i=0;p[i]&&p[i]!='\r'&&p[i]!='\n';++i);
+  p[i]='\0';
+  return p;
+}
+#endif
+
 char** cmd_run_abcl(int argc,char** argv,struct sub_command* cmd) {
   char* home=configdir();
   char* arch=uname_m();
@@ -19,6 +44,18 @@ char** cmd_run_abcl(int argc,char** argv,struct sub_command* cmd) {
 
   s(arch),s(os);
 
+#ifdef HAVE_WINDOWS_H
+  /* The "abcl" launcher the installer writes is a shell script. Windows
+     cannot start it, so run java on the jars the same way it does. */
+  if(strcmp("system",version)!=0) {
+    ret=conss(abcl_java(),ret);
+    ret=conss(q("-Xmx4g"),ret);
+    ret=conss(q("-cp"),ret);
+    ret=conss(cat(home,impl_path,DIRSEP,"abcl-contrib.jar",NULL),ret);
+    ret=conss(q("-jar"),ret);
+    ret=conss(cat(home,impl_path,DIRSEP,"abcl.jar",NULL),ret);
+  }else
+#endif
   ret=conss((strcmp("system",version)==0)?truename(which("abcl")):cat(home,impl_path,DIRSEP,"abcl",EXE_EXTENTION,NULL),ret);
   /* runtime options from here */
   ret=conss(q("--noinform"),ret);
